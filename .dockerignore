@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+.git/
+.github/
+.vs/
+.vscode/
+.idea/
+.env
+.env.*
+legacy/
+docs/
+tests/
+**/*.db

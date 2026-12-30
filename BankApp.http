@@ -1,6 +1,71 @@
-@BankApp_HostAddress = http://localhost:5213
+# Run these from top to bottom in VS Code (REST Client extension).
+# Ada pays Bola from the demo data, then an operator reverses the payment.
+@api = http://localhost:8080/api/v1
+@password = Demo-password-1
 
-GET {{BankApp_HostAddress}}/weatherforecast/
-Accept: application/json
+### Log in as Ada
+# @name ada
+POST {{api}}/auth/login
+Content-Type: application/json
 
-###
+{ "email": "ada@example.test", "password": "{{password}}" }
+
+### Log in as Bola
+# @name bola
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "bola@example.test", "password": "{{password}}" }
+
+### Log in as the operator
+# @name operator
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "operator@example.test", "password": "{{password}}" }
+
+### Ada's accounts
+# @name adaAccounts
+GET {{api}}/accounts
+Authorization: Bearer {{ada.response.body.accessToken}}
+
+### Bola's accounts
+# @name bolaAccounts
+GET {{api}}/accounts
+Authorization: Bearer {{bola.response.body.accessToken}}
+
+### Ada pays Bola. Send it twice: the second answer is a replay and no more money moves.
+# @name transfer
+POST {{api}}/transfers
+Authorization: Bearer {{ada.response.body.accessToken}}
+Idempotency-Key: my-first-transfer
+Content-Type: application/json
+
+{
+  "sourceAccountId": "{{adaAccounts.response.body.$[0].id}}",
+  "destinationAccountNumber": "{{bolaAccounts.response.body.$[0].number}}",
+  "amount": 25.50,
+  "currency": "NGN",
+  "pin": "482913",
+  "description": "Lunch"
+}
+
+### Ada's history
+GET {{api}}/accounts/{{adaAccounts.response.body.$[0].id}}/transactions?direction=debit&sort=largest
+Authorization: Bearer {{ada.response.body.accessToken}}
+
+### The operator deposits simulated money
+POST {{api}}/operations/deposits
+Authorization: Bearer {{operator.response.body.accessToken}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{ "accountNumber": "{{adaAccounts.response.body.$[0].number}}", "amount": 100, "currency": "NGN" }
+
+### The operator reverses the transfer
+POST {{api}}/operations/transactions/{{transfer.response.body.reference}}/reversal
+Authorization: Bearer {{operator.response.body.accessToken}}
+Idempotency-Key: my-first-reversal
+Content-Type: application/json
+
+{ "reason": "Sent by mistake" }

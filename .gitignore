@@ -1,0 +1,41 @@
+# Build output
+bin/
+obj/
+artifacts/
+TestResults/
+coverage*/
+*.trx
+
+# IDEs and OS
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.DotSettings.user
+.DS_Store
+Thumbs.db
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+*.pfx
+*.pem
+*.key
+secrets.json
+
+# Local databases and dumps: never commit data
+legacy/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.dump
+*.bak
+
+# Logs
+*.log
+logs/

@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet restore
+      - run: dotnet build --no-restore -c Release
+      - name: Check formatting
+        run: dotnet format --no-restore --verify-no-changes
+      # The integration tests start their own PostgreSQL container.
+      - run: dotnet test --no-build -c Release --collect:"XPlat Code Coverage"
+
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet restore
+      - name: Fail on known vulnerabilities
+        run: scripts/check-vulnerabilities.sh
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Start everything and wait until it is healthy
+        run: |
+          scripts/init-env.sh
+          docker compose up --build --wait --wait-timeout 180
+          curl --fail --silent --show-error http://localhost:8080/health/ready
+      - name: Show logs
+        if: failure()
+        run: docker compose logs
